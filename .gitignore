@@ -6,6 +6,9 @@ evci_repurposed/coco_val.json
 .kilo/
 __pycache__/
 images_256/
+checkpoints/
+*.pt
+
 
 
 Project_Specification_CV_Charging_Port_Alignment.docx
