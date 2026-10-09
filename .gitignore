@@ -4,5 +4,7 @@ evci_repurposed/coco_train.json
 evci_repurposed/coco_val.json
 /References
 .kilo/
+__pycache__/
+
 
 Project_Specification_CV_Charging_Port_Alignment.docx
