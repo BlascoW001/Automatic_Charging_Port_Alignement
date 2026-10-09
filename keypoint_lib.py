@@ -7,7 +7,7 @@ from torch.utils.data import Dataset
 
 BASE_DIR = Path(__file__).resolve().parent
 CSV_PATH = BASE_DIR / "evci_repurposed" / "keypoints.csv"
-IMG_DIR = BASE_DIR / "evci_repurposed" / "images"
+IMG_DIR = BASE_DIR / "evci_repurposed" / "images_256"
 ORIG_W, ORIG_H = 2048, 1536
 KP_COLS = ["hl_x", "hl_y", "hr_x", "hr_y", "ac_x", "ac_y"]
 
