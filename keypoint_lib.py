@@ -4,10 +4,13 @@ import pandas as pd
 import torch, torch.nn as nn, torchvision
 from PIL import Image
 from torch.utils.data import Dataset, DataLoader
+import cv2
+
 
 BASE_DIR = Path(__file__).resolve().parent
 CSV_PATH = BASE_DIR / "evci_repurposed" / "keypoints.csv"
 IMG_DIR = BASE_DIR / "evci_repurposed" / "images_256"
+IMG_DIR_CLAHE = BASE_DIR / "evci_repurposed" / "images_256_clahe"
 ORIG_W, ORIG_H = 2048, 1536
 KP_COLS = ["hl_x", "hl_y", "hr_x", "hr_y", "ac_x", "ac_y"]
 
@@ -19,23 +22,23 @@ SCALE = torch.tensor([2048 / 256, 1536 / 256], device=dev)   # 256-px space -> o
 
 
 class EVCIKeypoints(Dataset):
-    def __init__(self, split, size=(256, 256)):
+    def __init__(self, split, size=(256, 256), img_dir=None):
         df = pd.read_csv(CSV_PATH)
         self.df = df[df["split"] == split].reset_index(drop=True)
         self.W, self.H = size
+        self.img_dir = img_dir or IMG_DIR                      # new line
 
     def __len__(self):
         return len(self.df)
 
     def __getitem__(self, i):
         row = self.df.iloc[i]
-        img = Image.open(IMG_DIR / row["image_file"]).convert("RGB")
+        img = Image.open(self.img_dir / row["image_file"]).convert("RGB")   # IMG_DIR -> self.img_dir
         kps = row[KP_COLS].to_numpy(dtype=np.float32).reshape(3, 2)
         kps[:, 0] *= self.W / ORIG_W
         kps[:, 1] *= self.H / ORIG_H
         img_t = torch.from_numpy(np.array(img)).permute(2, 0, 1).float() / 255.0
         return img_t, torch.from_numpy(kps)
-
 
 class HeatmapNet(nn.Module):
     def __init__(self):
@@ -93,10 +96,10 @@ def photometric_aug(x):
 
 
 @torch.no_grad()
-def analyze(model, split="val", batch_size=32):
+def analyze(model, split="val", batch_size=32,img_dir=None):
     """Per-image errors and signed offsets (original pixels; dy>0 = predicted too low)."""
     model.eval()
-    ds = EVCIKeypoints(split)
+    ds = EVCIKeypoints(split, img_dir=img_dir)
     preds, gts = [], []
     for x, k in DataLoader(ds, batch_size=batch_size):
         p = decode(model((x.to(dev) - mean) / std)).cpu()
@@ -118,3 +121,19 @@ def group_table(d):
     return d.groupby("group").agg(n=("err_mean", "size"),
                                   err=("err_mean", "mean"),
                                   dy=("dy_all", "mean")).round(1)
+
+
+_clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
+
+def clahe_rgb_uint8(rgb):
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    lab[:, :, 0] = _clahe.apply(lab[:, :, 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+
+def clahe_batch(x):
+    """x: (B, 3, H, W) float in [0, 1] on CPU -> same shape, CLAHE on the L channel."""
+    out = []
+    for img in x:
+        rgb = (img.permute(1, 2, 0).numpy() * 255).round().astype(np.uint8)
+        out.append(torch.from_numpy(clahe_rgb_uint8(rgb)).permute(2, 0, 1).float() / 255.0)
+    return torch.stack(out)
