@@ -10,6 +10,8 @@ checkpoints/
 images_256_clahe/
 *.pt
 
+trackA_data/
+
 
 
 Project_Specification_CV_Charging_Port_Alignment.docx
