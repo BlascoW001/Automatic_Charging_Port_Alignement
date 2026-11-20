@@ -53,11 +53,20 @@ def rot(rx, ry, rz):                                            # angles in radi
     return Rz @ Ry @ Rx
 
 
-def sample_pose(rng, max_tilt_deg=40):
+
+def sample_pose(rng, max_tilt_deg=40, spacing_px=None):
     a = np.deg2rad(rng.uniform(-max_tilt_deg, max_tilt_deg, 2))
     R = rot(a[0], a[1], np.deg2rad(rng.uniform(-10, 10)))
-    t = np.array([rng.uniform(-150, 150), rng.uniform(-100, 100), Z_NOMINAL * rng.uniform(0.7, 1.4)])
-    return cv2.Rodrigues(R)[0], t
+    rvec = cv2.Rodrigues(R)[0]
+    z = Z_NOMINAL * rng.uniform(0.7, 1.4)
+    t = np.array([0.0, 0.0, z])
+    if spacing_px is not None:                 # rescale the distance to the requested apparent spacing
+        pts = np.array([[*MODEL_PTS[n], 0.0] for n in ("HL", "HR")])
+        kp, _ = cv2.projectPoints(pts, rvec, t, K, None)
+        t[2] = z * np.linalg.norm(kp[0, 0] - kp[1, 0]) / spacing_px
+    t[0] = t[2] * rng.uniform(-0.25, 0.25)     # lateral offsets proportional to the distance,
+    t[1] = t[2] * rng.uniform(-0.2, 0.2)       # so that the inlet stays inside the image
+    return rvec, t
 
 
 # ---- Rendering ----
