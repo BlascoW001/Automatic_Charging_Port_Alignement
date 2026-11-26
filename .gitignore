@@ -13,6 +13,7 @@ images_256_clahe/
 trackA_data/
 checkpoints/
 checkpoints_e100/
+checkpoints_final/
 
 
 
