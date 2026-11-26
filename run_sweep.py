@@ -12,9 +12,9 @@ Path("results").mkdir(exist_ok=True)
 
 DEFAULT = "resnet18,resnet34,resnet50,mobilenet_v3_large,efficientnet_b0,convnext_tiny"
 backbones = (sys.argv[1] if len(sys.argv) > 1 else DEFAULT).split(",")
-epochs = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+epochs = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 n_seeds = int(sys.argv[3]) if len(sys.argv) > 3 else 3
-fname = "results/sweep.jsonl" if epochs >= 10 else "results/sweep_smoke.jsonl"
+fname = f"results/sweep{suffix}.jsonl" if epochs >= 10 else "results/sweep_smoke.jsonl"
 
 print("device:", torch.cuda.get_device_name(0))
 data = {s: load_gpu(s) for s in ("train", "val")}

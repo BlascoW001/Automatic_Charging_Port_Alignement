@@ -11,6 +11,9 @@ images_256_clahe/
 *.pt
 
 trackA_data/
+checkpoints/
+checkpoints_e100/
+
 
 
 

@@ -55,7 +55,7 @@ def eval_gpu(model, X, Kp, bs=64):
     return torch.cat(out)                                   # (N, 3), original pixels
 
 
-def train_model(backbone, seed, data, epochs=30, lr=3e-4, bs=16, aug=True):
+def train_model(backbone, seed, data, epochs=30, lr=3e-4, bs=16, aug=True, suffix=""):
     tag = f"{backbone}_s{seed}"
     torch.manual_seed(seed)
     Xtr, Ktr, _ = data["train"]
