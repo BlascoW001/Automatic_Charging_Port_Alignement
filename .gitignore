@@ -9,6 +9,7 @@ images_256/
 checkpoints/
 images_256_clahe/
 *.pt
+docs/
 
 trackA_data/
 checkpoints/
